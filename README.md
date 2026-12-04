@@ -103,7 +103,60 @@ The Redux state has four slices: `tickers` (Immutable Map of symbol → ticker M
 
 ## Future improvements
 
-- Detect stale data (no message for a few seconds) and react to `online`/`offline`.
-- Add random jitter to the reconnection backoff.
-- Let users search and add more pairs.
-- Component tests for the rows and the connection indicator.
+Ordered by how much they would help, most useful first.
+
+- **Detect frozen prices.** The status changes only when the browser fires
+  `close`, and after a silent network drop (a laptop waking from sleep, a switch
+  between Wi-Fi networks) that can take minutes: the header keeps saying
+  *Connected* while every price is frozen. `socket.js` could record the time of
+  the last message and check it every few seconds; with about eight messages per
+  second, a 10-second gap means the connection is dead, so the check calls
+  `socket.close()` and the existing `onclose` reconnects. Listening to the
+  browser's `offline` and `online` events would also show the drop at once and
+  reconnect as soon as the network is back, instead of waiting for the next
+  backoff step (up to 30s).
+- **Explain when Binance cannot be reached.** `socket.js` retries forever and the
+  only feedback is *Disconnected – retrying* above a list of dashes, so a user
+  behind a firewall that blocks port 9443, or in a country where binance.com is
+  not available, never learns why. After a few failed attempts the status could
+  say that the price feed is unreachable, and the socket could try the
+  alternatives Binance documents: the same host on port 443, or the
+  market-data-only endpoint `wss://data-stream.binance.vision`.
+- **Search and add pairs.** The eight pairs are hard-coded in `PAIRS`
+  (`config.js`) and the stream URL is built from them once, so following another
+  coin means editing the code. A search box could list Binance's USDT pairs from
+  the REST `exchangeInfo` endpoint, which also gives the tick size that `decimals`
+  is based on, and add the chosen pair to the open connection with Binance's
+  `SUBSCRIBE` message, without reconnecting. The list of pairs would then move
+  into Redux and be saved to `localStorage` like the stars.
+- **Remember the chosen brand.** A user who picks CryptoFun gets ProTrader back
+  after every reload, because the `theme` reducer always starts at `protrader`
+  and `store.js` saves only the stars. The same pattern as the stars would fix it:
+  read the saved brand as the initial state (if it is still in `THEMES`) and
+  write it back in the existing store subscriber when it changes. With nothing
+  saved yet, the first brand could follow the system's light or dark setting.
+- **Show the price direction without relying on colour.** The only sign that a
+  price went up or down is a green or red flash lasting 300ms, which a
+  colour-blind user, or anyone who looked away, misses. The reducer already
+  keeps the last `direction` of each pair, so `PriceCell` in `Row.jsx` could show
+  a small ▲ or ▼ next to the price, with a visually hidden "up" or "down" for
+  screen readers.
+- **Add jitter to the reconnection delay.** `onclose` waits exactly 1s, 2s, 4s …
+  so when Binance drops many connections at once (a server restart, an outage),
+  every open dashboard retries at the same moments and the reconnections reach the
+  server in waves. Multiplying the delay by a random factor, for example between
+  0.5 and 1, spreads them out; it is a one-line change in `socket.js`.
+- **Format numbers for the user's locale.** `Row.jsx` always formats with
+  `'en-US'`, so an Italian or German user reads 1,234.56 where they would write
+  1.234,56. Using the browser's locale fixes that, and creating one
+  `Intl.NumberFormat` per pair once, instead of calling `toLocaleString` with
+  options on every update, avoids building a new formatter each time.
+- **Translate the interface.** Every visible label is written in English inside
+  the components: `STATUS_LABELS` and "Brand" in `App.jsx`, the "Pin …" label
+  read by screen readers and "24h" in `Row.jsx`. Moving them into one messages
+  file per language (`en`, `it`, …) with named keys, read through a small `t()`
+  function or a standard library such as react-intl or i18next, would make a new
+  language one more file. The language could start from `navigator.language`, be
+  saved to `localStorage` like the stars and be set as `lang` on `<html>` so
+  screen readers pronounce the text correctly; the same choice would then drive
+  the number formatting described above.
