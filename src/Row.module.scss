@@ -1,0 +1,86 @@
+// The row is a wrapping flex line: when the screen (or the user's font size)
+// leaves no room, the price and the change drop under the symbol instead of
+// truncating it or making the page scroll sideways.
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.375rem;
+  padding: 0.5rem 0.75rem 0.5rem 0.25rem;
+  background: var(--surface);
+  border-radius: var(--radius);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.star {
+  width: 2.75rem;
+  height: 2.75rem;
+  font-size: 1.25rem;
+  color: var(--accent);
+  background: none;
+  border: none;
+  border-radius: var(--radius);
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: 2px solid var(--accent);
+  }
+}
+
+.symbol {
+  flex-grow: 1;
+  font-weight: 600;
+}
+
+// Price and change move together; `margin-left: auto` keeps them on the right
+// both on the symbol's line and on a line of their own.
+.quote {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  margin-left: auto;
+}
+
+.price {
+  padding: 0.25rem 0.5rem;
+  border-radius: var(--radius);
+}
+
+// Fixed-width change column, so prices line up across rows.
+.change {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  width: 4.5rem;
+  color: var(--muted);
+}
+
+.period {
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+
+.up {
+  color: var(--up);
+}
+
+.down {
+  color: var(--down);
+}
+
+@media (min-width: 48rem) {
+  .row {
+    gap: 0.25rem 1.5rem;
+    padding: 0.75rem 1.5rem 0.75rem 0.5rem;
+    font-size: 1.125rem;
+  }
+
+  .quote {
+    gap: 1.5rem;
+  }
+
+  .change {
+    width: 7rem;
+  }
+}

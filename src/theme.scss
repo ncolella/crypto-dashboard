@@ -1,0 +1,53 @@
+// Global styles: a minimal reset and one block of CSS variables per brand,
+// selected by the `data-theme` attribute on <html>. Component styles only read
+// these variables, so a new brand is one more block here and one more entry
+// in THEMES (config.js).
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body,
+h1,
+p,
+ul {
+  margin: 0;
+}
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font);
+}
+
+[data-theme='protrader'] {
+  color-scheme: dark;
+  --bg: #0b0e11;
+  --surface: #181c21;
+  --text: #eaecef;
+  --muted: #a1a9b5;
+  --accent: #f0b90b;
+  --up: #2ebd85;
+  --down: #f6606f;
+  --up-bg: rgba(46, 189, 133, 0.35);
+  --down-bg: rgba(246, 96, 111, 0.35);
+  --font: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --radius: 0.25rem;
+}
+
+[data-theme='cryptofun'] {
+  color-scheme: light;
+  --bg: #fdf4ff;
+  --surface: #ffffff;
+  --text: #2e1065;
+  --muted: #5b4b7a;
+  --accent: #a21caf;
+  --up: #047857;
+  --down: #be123c;
+  --up-bg: #a7f3d0;
+  --down-bg: #fecdd3;
+  --font: ui-rounded, 'Trebuchet MS', system-ui, sans-serif;
+  --radius: 1rem;
+}
