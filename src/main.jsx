@@ -1,14 +1,14 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { Provider } from 'react-redux';
-import { store } from './store.js';
-import { connect } from './socket.js';
+import { store, sagaMiddleware } from './store.js';
+import { rootSaga } from './sagas.js';
 import App from './App.jsx';
 import './theme.scss';
 
-// The socket is opened once, outside React: re-renders, StrictMode double
+// The sagas are started once, outside React: re-renders, StrictMode double
 // effects and theme switches can never open a second connection.
-connect(store);
+sagaMiddleware.run(rootSaga);
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>

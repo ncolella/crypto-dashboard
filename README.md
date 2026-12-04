@@ -6,7 +6,7 @@ move, pairs can be starred to the top of the list (stars survive a reload), and 
 UI switches between two brands, ProTrader (dark) and CryptoFun (light), without
 reconnecting or resetting anything.
 
-Built with React 18, Redux, Immutable.js and SCSS Modules, bundled with Vite.
+Built with React 18, Redux, redux-saga, Immutable.js and SCSS Modules, bundled with Vite.
 
 ## Screenshots
 
@@ -44,11 +44,11 @@ leaving the rest of the state untouched, and the starred-first ordering.
 
 ```
 src/
-  main.jsx           entry point: store, socket, React root
+  main.jsx           entry point: store, sagas, React root
   config.js          the list of pairs and the list of brands
   reducers.js        actions, reducers and the ordering function (all pure)
-  store.js           store creation and persistence of the stars
-  socket.js          WebSocket connection and reconnection
+  store.js           store creation, saga middleware, loading of the stars
+  sagas.js           side effects: WebSocket with reconnection, saving the stars
   App.jsx            header (brand, connection status, brand picker) and the list
   Row.jsx            one pair: star, symbol, flashing price, 24h change
   theme.scss         reset and one block of CSS variables per brand
@@ -57,13 +57,19 @@ src/
 
 The Redux state has four slices: `tickers` (Immutable Map of symbol → ticker Map),
 `pinned` (Immutable Set of starred symbols), `theme` and `connection` (strings).
+The only middleware is redux-saga: the network and storage side effects live in
+`sagas.js`, so the reducers stay pure and no component touches the socket or
+`localStorage`.
 
-- **Live data.** One combined stream carries all eight pairs. `socket.js` is called
-  once from `main.jsx`, outside React, and dispatches a plain action per message;
-  numbers arrive as strings and are converted once, at that boundary.
+- **Live data.** One combined stream carries all eight pairs. `socketSaga` is started
+  once from `main.jsx`, outside React. An `eventChannel` with an expanding buffer
+  turns the socket callbacks into a queue the saga reads with `take`, and the saga
+  `put`s a plain action per ticker message; numbers arrive as strings and are
+  converted once, at that boundary.
 - **Connection status.** A new socket sets *Connecting*, `open` sets *Connected*,
-  `close` sets *Disconnected – retrying* and schedules a reconnect with exponential
-  backoff (1s, 2s, 4s … capped at 30s), reset once data flows again. The last prices stay on screen meanwhile.
+  `close` sets *Disconnected – retrying*, closes the channel and waits with `delay`
+  before opening a new socket: exponential backoff (1s, 2s, 4s … capped at 30s),
+  reset once data flows again. The last prices stay on screen meanwhile.
 - **300ms flash.** The reducer stores whether the last price went `up` or `down`.
   When the price changes, the price cell runs `element.animate()` from the brand's
   up/down colour to transparent over 300ms. The Web Animations API runs it for 300ms
@@ -71,10 +77,11 @@ The Redux state has four slices: `tickers` (Immutable Map of symbol → ticker M
   nothing is left behind when it ends. Since the flash is not tied to a CSS class, moving a row when it is
   starred cannot replay it.
 - **Stars.** The `pinned` Set is loaded from `localStorage` as the initial state and
-  written back by a store subscriber only when its reference changes.
+  written back by `persistPinsSaga`, which wakes up only on star toggles
+  (`takeEvery`), never on ticker updates.
 - **Theme switching.** The brand is a `data-theme` attribute on `<html>` that
   selects a block of CSS variables for the whole page. Changing it updates one string
-  in Redux and one attribute in the DOM: the socket lives outside React, the other slices keep their
+  in Redux and one attribute in the DOM: the socket lives in a saga outside React, the other slices keep their
   references, and nothing is remounted. A new brand is one more CSS block and one
   more entry in `THEMES`.
 - **Why Immutable.js.** Updates never mutate, so every "did this change?" check is
@@ -85,8 +92,12 @@ The Redux state has four slices: `tickers` (Immutable Map of symbol → ticker M
 
 - **Fixed list of pairs.** Eight well-known pairs are enough to show starring and
   ordering; adding search or custom pairs was out of scope.
-- **Socket outside React.** Simpler and safe against StrictMode double effects, at
-  the cost of a module that talks to the store directly instead of through middleware.
+- **Side effects in redux-saga.** The socket and the saving of the stars run as
+  sagas started once outside React, so StrictMode double effects cannot open a
+  second connection, and every effect goes through the store as a plain action. The
+  cost is one more dependency and generator functions, which take longer to read
+  than a plain callback; the previous callback version is kept, commented out, at
+  the bottom of `sagas.js` and `store.js` for comparison.
 - **Theme not persisted.** Only the stars are required to survive a reload; the app
   always starts on ProTrader.
 - **Unit tests only.** The tests cover the reducers, where the rules live. The socket
@@ -108,14 +119,14 @@ Ordered by how much they would help, most useful first.
 - **Detect frozen prices.** The status changes only when the browser fires
   `close`, and after a silent network drop (a laptop waking from sleep, a switch
   between Wi-Fi networks) that can take minutes: the header keeps saying
-  *Connected* while every price is frozen. `socket.js` could record the time of
-  the last message and check it every few seconds; with about eight messages per
-  second, a 10-second gap means the connection is dead, so the check calls
-  `socket.close()` and the existing `onclose` reconnects. Listening to the
+  *Connected* while every price is frozen. `socketSaga` could wait for the next
+  message with a timeout (`race` between `take` and `delay`); with about eight
+  messages per second, a 10-second gap means the connection is dead, so the saga
+  leaves its loop and the existing backoff reconnects. Listening to the
   browser's `offline` and `online` events would also show the drop at once and
   reconnect as soon as the network is back, instead of waiting for the next
   backoff step (up to 30s).
-- **Explain when Binance cannot be reached.** `socket.js` retries forever and the
+- **Explain when Binance cannot be reached.** `socketSaga` retries forever and the
   only feedback is *Disconnected – retrying* above a list of dashes, so a user
   behind a firewall that blocks port 9443, or in a country where binance.com is
   not available, never learns why. After a few failed attempts the status could
@@ -133,7 +144,7 @@ Ordered by how much they would help, most useful first.
   after every reload, because the `theme` reducer always starts at `protrader`
   and `store.js` saves only the stars. The same pattern as the stars would fix it:
   read the saved brand as the initial state (if it is still in `THEMES`) and
-  write it back in the existing store subscriber when it changes. With nothing
+  write it back from a saga on `THEME_CHANGED`, like `persistPinsSaga` does. With nothing
   saved yet, the first brand could follow the system's light or dark setting.
 - **Show the price direction without relying on colour.** The only sign that a
   price went up or down is a green or red flash lasting 300ms, which a
@@ -141,11 +152,11 @@ Ordered by how much they would help, most useful first.
   keeps the last `direction` of each pair, so `PriceCell` in `Row.jsx` could show
   a small ▲ or ▼ next to the price, with a visually hidden "up" or "down" for
   screen readers.
-- **Add jitter to the reconnection delay.** `onclose` waits exactly 1s, 2s, 4s …
+- **Add jitter to the reconnection delay.** `socketSaga` waits exactly 1s, 2s, 4s …
   so when Binance drops many connections at once (a server restart, an outage),
   every open dashboard retries at the same moments and the reconnections reach the
   server in waves. Multiplying the delay by a random factor, for example between
-  0.5 and 1, spreads them out; it is a one-line change in `socket.js`.
+  0.5 and 1, spreads them out; it is a one-line change in `sagas.js`.
 - **Format numbers for the user's locale.** `Row.jsx` always formats with
   `'en-US'`, so an Italian or German user reads 1,234.56 where they would write
   1.234,56. Using the browser's locale fixes that, and creating one

@@ -7,7 +7,7 @@ import { PAIRS } from './config.js';
 // functions returning the object passed to `dispatch`, so every action of a
 // type always has the same shape (Redux itself only requires `type`).
 const TICKER_RECEIVED = 'TICKER_RECEIVED';
-const PIN_TOGGLED = 'PIN_TOGGLED';
+export const PIN_TOGGLED = 'PIN_TOGGLED';
 const THEME_CHANGED = 'THEME_CHANGED';
 const CONNECTION_CHANGED = 'CONNECTION_CHANGED';
 
@@ -59,8 +59,8 @@ function pinned(state = Set(), action) {
     return state;
   }
   // `has` checks membership; `delete` / `add` return a new Set and leave the
-  // previous one intact, so the persistence code can tell that the stars
-  // changed with a single `!==` check.
+  // previous one intact, so react-redux can tell that the stars changed with
+  // a single `!==` check.
   return state.has(action.symbol) ? state.delete(action.symbol) : state.add(action.symbol);
 }
 
