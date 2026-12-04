@@ -171,3 +171,11 @@ Ordered by how much they would help, most useful first.
   saved to `localStorage` like the stars and be set as `lang` on `<html>` so
   screen readers pronounce the text correctly; the same choice would then drive
   the number formatting described above.
+- **Format the code automatically.** There is no formatter in the project:
+  `package.json` has neither Prettier nor a format script, so the style is kept
+  by hand. Adding Prettier as a devDependency with an exact version, plus a small
+  `.prettierrc` that pins the style the code already follows (single quotes,
+  semicolons, trailing commas, `printWidth: 100`), and two scripts, `format` and
+  `format:check`, would make it automatic. Running `format:check` in CI or in a
+  pre-commit hook keeps every change consistent and removes style comments from
+  code review.
