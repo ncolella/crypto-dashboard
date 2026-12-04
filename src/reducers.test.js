@@ -14,14 +14,13 @@ function stateAfter(...actions) {
 }
 
 describe('tickers', () => {
-  it('marks the direction as up when the price rises', () => {
-    const state = stateAfter(tickerReceived('BTCUSDT', 100, 1), tickerReceived('BTCUSDT', 101, 1));
-    expect(state.tickers.get('BTCUSDT').get('direction')).toBe('up');
-  });
-
-  it('marks the direction as down when the price falls', () => {
-    const state = stateAfter(tickerReceived('BTCUSDT', 100, 1), tickerReceived('BTCUSDT', 99, 1));
-    expect(state.tickers.get('BTCUSDT').get('direction')).toBe('down');
+  it('has no direction on the first tick, then follows the price up and down', () => {
+    const first = stateAfter(tickerReceived('BTCUSDT', 100, 1));
+    expect(first.tickers.get('BTCUSDT').get('direction')).toBe(null);
+    const up = reducer(first, tickerReceived('BTCUSDT', 101, 1));
+    expect(up.tickers.get('BTCUSDT').get('direction')).toBe('up');
+    const down = reducer(up, tickerReceived('BTCUSDT', 99, 1));
+    expect(down.tickers.get('BTCUSDT').get('direction')).toBe('down');
   });
 
   it('keeps the same reference when an identical update arrives', () => {
