@@ -2,6 +2,10 @@ import { combineReducers } from 'redux';
 import { Map, Set } from 'immutable';
 import { PAIRS } from './config.js';
 
+// Action types are constants so each name is written once: a typo becomes an
+// error instead of an action silently ignored. Action creators are plain
+// functions returning the object passed to `dispatch`, so every action of a
+// type always has the same shape (Redux itself only requires `type`).
 const TICKER_RECEIVED = 'TICKER_RECEIVED';
 const PIN_TOGGLED = 'PIN_TOGGLED';
 const THEME_CHANGED = 'THEME_CHANGED';

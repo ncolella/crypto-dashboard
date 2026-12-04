@@ -4,6 +4,9 @@ import { pinToggled } from './reducers.js';
 import styles from './Row.module.scss';
 
 const FLASH_MS = 300;
+// Fixed on purpose: matches the English UI and crypto platform conventions, and reads
+// the same on every machine. It could follow the user's locale (see README).
+const LOCALE = 'en-US';
 
 function PriceCell({ price, direction, decimals }) {
   const ref = useRef(null);
@@ -28,7 +31,7 @@ function PriceCell({ price, direction, decimals }) {
     <span ref={ref} className={styles.price}>
       {price === undefined
         ? '—'
-        : price.toLocaleString('en-US', {
+        : price.toLocaleString(LOCALE, {
             minimumFractionDigits: decimals,
             maximumFractionDigits: decimals,
           })}
@@ -71,7 +74,7 @@ function Row({ pair }) {
         <span className={changeClass}>
           {change === undefined
             ? '—'
-            : change.toLocaleString('en-US', {
+            : change.toLocaleString(LOCALE, {
                 minimumFractionDigits: 2,
                 maximumFractionDigits: 2,
                 signDisplay: 'exceptZero',
