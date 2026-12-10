@@ -10,7 +10,7 @@ const URL =
   PAIRS.map((pair) => pair.symbol.toLowerCase() + '@ticker').join('/');
 
 // Opens the socket, turns its events into actions and reconnects when it closes.
-function* socketSaga() {
+export function* socketSaga() {
   let attempts = 0;
   while (true) {
     yield put(connectionChanged('connecting'));
@@ -66,7 +66,7 @@ function* socketSaga() {
 // Saves the stars after every toggle. `takeEvery` runs the worker after the
 // reducer has handled the action, so `select` already sees the new stars, and
 // every toggle is saved; the ticker updates never wake this saga.
-function* persistPinsSaga() {
+export function* persistPinsSaga() {
   yield takeEvery(PIN_TOGGLED, function* () {
     // `select` reads the current state; `pinned` is the Immutable Set
     // produced by the `pinned` reducer.

@@ -36,9 +36,16 @@ npm run preview    # serves the build on http://localhost:4173
 npm test
 ```
 
-Unit tests (Vitest) live in `src/reducers.test.js` and cover the pure logic: price
-direction, unchanged updates keeping the same reference, starring, theme switching
-leaving the rest of the state untouched, and the starred-first ordering.
+Unit tests (Vitest) live next to the code they test:
+
+- `src/reducers.test.js` covers the pure logic: price direction, unchanged updates
+  keeping the same reference, starring, theme switching leaving the rest of the
+  state untouched, and the starred-first ordering.
+- `src/sagas.test.js` covers the two sagas. The reconnection backoff is checked by
+  stepping `socketSaga` by hand and comparing each effect it yields (1s after the
+  first close, 2s after the second), with a fake `WebSocket` and no network. The
+  saving of the stars runs `persistPinsSaga` on a real store with a fake
+  `localStorage`, so it also checks that the saga reads the stars after the reducer.
 
 ## Architecture
 
@@ -100,7 +107,8 @@ The only middleware is redux-saga: the network and storage side effects live in
   the bottom of `sagas.js` and `store.js` for comparison.
 - **Theme not persisted.** Only the stars are required to survive a reload; the app
   always starts on ProTrader.
-- **Unit tests only.** The tests cover the reducers, where the rules live. The socket
+- **Unit tests only.** The tests cover the reducers, where the rules live, and the
+  sagas, with a fake socket and a fake `localStorage`. The real Binance connection
   and the components are verified manually in the browser.
 
 ## Performance considerations
