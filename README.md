@@ -16,7 +16,7 @@ Built with React 18, Redux, redux-saga, Immutable.js and SCSS Modules, bundled w
 
 ## Getting started
 
-Requires Node.js 20.19+ or 22.12+.
+Requires Node.js 22.12+.
 
 ```bash
 npm install
