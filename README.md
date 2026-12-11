@@ -74,7 +74,7 @@ The only middleware is redux-saga: the network and storage side effects live in
   `put`s a plain action per ticker message; numbers arrive as strings and are
   converted once, at that boundary.
 - **Connection status.** A new socket sets *Connecting*, `open` sets *Connected*,
-  `close` sets *Disconnected – retrying*, closes the channel and waits with `delay`
+  `close` sets *Disconnected / Retrying*, closes the channel and waits with `delay`
   before opening a new socket: exponential backoff (1s, 2s, 4s … capped at 30s),
   reset once data flows again. The last prices stay on screen meanwhile.
 - **300ms flash.** The reducer stores whether the last price went `up` or `down`.
@@ -135,7 +135,7 @@ Ordered by how much they would help, most useful first.
   reconnect as soon as the network is back, instead of waiting for the next
   backoff step (up to 30s).
 - **Explain when Binance cannot be reached.** `socketSaga` retries forever and the
-  only feedback is *Disconnected – retrying* above a list of dashes, so a user
+  only feedback is *Disconnected / Retrying* above a list of dashes, so a user
   behind a firewall that blocks port 9443, or in a country where binance.com is
   not available, never learns why. After a few failed attempts the status could
   say that the price feed is unreachable, and the socket could try the

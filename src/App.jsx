@@ -8,7 +8,7 @@ import styles from './App.module.scss';
 const STATUS_LABELS = {
   connecting: 'Connecting',
   connected: 'Connected',
-  retrying: 'Disconnected – retrying',
+  retrying: 'Disconnected / Retrying',
 };
 
 export default function App() {
