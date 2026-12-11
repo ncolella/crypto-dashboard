@@ -14,6 +14,8 @@ Built with React 18, Redux, redux-saga, Immutable.js and SCSS Modules, bundled w
 |---|---|
 | ![Mobile, 375 × 812](screenshots/mobile-375x812.png) | ![Desktop, 1440 × 900](screenshots/desktop-1440x900.png) |
 
+Taken at 2× pixel density (Retina), so the files are 750 × 1624 and 2880 × 1800.
+
 ## Getting started
 
 Requires Node.js 22.12+.
